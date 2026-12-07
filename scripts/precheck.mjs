@@ -105,7 +105,7 @@ const tool = (name, args, opts = {}) => {
 };
 const gate = (name, args, judge) => {
   const r = tool(name, args);
-  if (r.missing) return add("fail", `security-gate ${name}`, "not installed (pacman -S " + name + ")");
+  if (r.missing) return add("fail", `security-gate ${name}`, "not installed");
   const bad = judge ? judge(r) : !r.ok;
   add(bad ? "fail" : "ok", `security-gate ${name}`, bad ? r.out.trim().split("\n").slice(0, 6).join(" | ") : "clean");
 };
