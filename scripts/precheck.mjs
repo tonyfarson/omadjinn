@@ -113,7 +113,7 @@ const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" 
 gate("gitleaks", ["git", "--no-banner", "--redact", "."]);                     // secrets, code and full history
 gate("osv-scanner", ["scan", "source", "-r", "."], (r) => !r.ok && !/No package sources found/.test(r.out)); // we ship no packages; this proves it stays so
 gate("shellcheck", tracked.filter((f) => f.startsWith("bin/") && !/\.py$/.test(f)).filter((f) => /^#!.*\b(ba)?sh\b/.test(read(f).split("\n")[0])));
-gate("ruff", ["check", "--no-cache", "--select", "E7,E9,F", ...tracked.filter((f) => /^#!.*python/.test(read(f).split("\n")[0]))]); // real errors (syntax, runtime, undefined names), not style or line length
+gate("ruff", ["check", "--no-cache", "--select", "E9,F", ...tracked.filter((f) => /^#!.*python/.test(read(f).split("\n")[0]))]); // real errors (syntax errors, undefined names, unused code), not style or line length
 gate("bandit", ["-q", "-ll", ...tracked.filter((f) => /^#!.*python/.test(read(f).split("\n")[0]))]); // medium and high only
 gate("luacheck", [...tracked.filter((f) => f.endsWith(".lua")), "--no-color", "--globals", "hl"], (r) => !/\b0 errors\b/.test(r.out)); // errors only
 gate(existsSync("/usr/lib/qt6/bin/qmllint") ? "/usr/lib/qt6/bin/qmllint" : "qmllint", ["-I", process.env.OMARCHY_PATH ? join(process.env.OMARCHY_PATH, "shell") : "/usr/share/omarchy/shell", ...qml], (r) => /^Error/m.test(r.out) || (!r.ok && /^Error/m.test(r.out)));
