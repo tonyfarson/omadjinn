@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pre-merge gate: our own version of the marketplace checks, run on the working tree.
+// Pre-merge gate: our own version of the marketplace checks, plus the security-gate tools (section 4), run on the working tree.
 // Needs a clone of omacom/omarchy-plugin-marketplace (Node 24+). Point MARKETPLACE_CLONE at it
 // (default ~/Projects/github/omarchy-plugin-marketplace). Not a security audit.
 import { execFileSync } from "node:child_process";
@@ -91,6 +91,35 @@ for (const f of execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" 
     if (/\bkijo\b|\bnamahage\b|\/home\/tony/i.test(line)) add("warn", `private host/path in public file ${f}:${i + 1}`, line.trim().slice(0, 100));
   });
 }
+
+// --- 4. security-gate: the external tools of the Security Release Standard, Gate 1 (zero fails).
+// A missing tool is a FAIL, so the gate cannot pass by skipping a check. Run in the test VM, not on a daily driver.
+const tool = (name, args, opts = {}) => {
+  try {
+    const out = execFileSync(name, args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts });
+    return { ok: true, out };
+  } catch (e) {
+    if (e.code === "ENOENT") return { missing: true };
+    return { ok: false, out: `${e.stdout || ""}${e.stderr || ""}` };
+  }
+};
+const gate = (name, args, judge) => {
+  const r = tool(name, args);
+  if (r.missing) return add("fail", `security-gate ${name}`, "not installed (pacman -S " + name + ")");
+  const bad = judge ? judge(r) : !r.ok;
+  add(bad ? "fail" : "ok", `security-gate ${name}`, bad ? r.out.trim().split("\n").slice(0, 6).join(" | ") : "clean");
+};
+const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
+gate("gitleaks", ["git", "--no-banner", "--redact", "."]);                     // secrets, code and full history
+gate("osv-scanner", ["scan", "source", "-r", "."], (r) => !r.ok && !/No package sources found/.test(r.out)); // we ship no packages; this proves it stays so
+gate("shellcheck", tracked.filter((f) => f.startsWith("bin/") && !/\.py$/.test(f)).filter((f) => /^#!.*\b(ba)?sh\b/.test(read(f).split("\n")[0])));
+gate("ruff", ["check", "--no-cache", "--select", "E,F", ...tracked.filter((f) => /^#!.*python/.test(read(f).split("\n")[0]))]); // errors, not style
+gate("bandit", ["-q", "-ll", ...tracked.filter((f) => /^#!.*python/.test(read(f).split("\n")[0]))]); // medium and high only
+gate("luacheck", ["--no-color", "--globals", "hl", ...tracked.filter((f) => f.endsWith(".lua"))], (r) => !/\b0 errors\b/.test(r.out)); // errors only
+gate("qmllint", ["-I", process.env.OMARCHY_PATH ? join(process.env.OMARCHY_PATH, "shell") : "/usr/share/omarchy/shell", ...qml], (r) => /^Error/m.test(r.out) || (!r.ok && /^Error/m.test(r.out)));
+if (!process.env.SKIP_OMARCHY_VALIDATE) gate("omarchy", ["plugin", "validate", root], (r) => !r.ok);
+gate("node", ["tests/model.test.js"]);
+if (existsSync(join(root, "tests/right-click.test.lua"))) gate("lua", ["tests/right-click.test.lua"]);
 
 // --- Report
 const order = { fail: 0, warn: 1, review: 2, ok: 3 };
