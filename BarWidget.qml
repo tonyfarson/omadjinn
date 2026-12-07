@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The omadjinn icon in the top bar, and the settings popup that drops
@@ -20,18 +21,20 @@ BarWidget {
   function close() { if (ready) svc.settingsOpen = false }
   function togglePanel() { if (ready) svc.settingsOpen = !svc.settingsOpen }
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  // Left/right bars: the button fills the bar width and keeps its own height.
+  // Top/bottom bars: the reverse.
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
+  implicitHeight: root.vertical ? button.implicitHeight : root.barSize
 
   BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    foreground: root.bar ? root.bar.barForeground : Color.foreground
+    foreground: root.bar ? root.bar.barForeground : Commons.Color.foreground
     useActiveColor: false
     tooltipText: "Omadjinn"
     iconComponent: Component {
-      GenieIcon { color: root.bar ? root.bar.barForeground : Color.foreground }
+      GenieIcon { color: root.bar ? root.bar.barForeground : Commons.Color.foreground }
     }
     onPressed: function(b) { root.togglePanel() }
   }

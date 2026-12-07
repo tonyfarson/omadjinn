@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import qs.Commons
+import qs.Commons as Commons
 
 // The omadjinn bar icon: a genie bust, traced from assets/genie-bust.svg.
 // One shape, filled with whatever color the bar gives it, so it follows every
@@ -8,7 +8,7 @@ import qs.Commons
 Shape {
   id: root
 
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
 
   width: 46.2
   height: 62.2
