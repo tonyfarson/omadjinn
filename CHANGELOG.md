@@ -2,6 +2,17 @@
 
 All notable changes to Omadjinn - Floating Window Controls. Dates are YYYY-MM-DD.
 
+## 1.1.5 - 2026-12-06
+
+### Fixed
+- Works with Omarchy 4.5 and 4.6 (Qt 6.12). Qt 6.12 adds its own `Color` type, which can shadow the shell's palette
+  name; the bar widget and the genie icon now say `Commons.Color`, so the icon keeps following the theme.
+- The bar widget now sizes itself for left and right bars as well as top and bottom ones.
+
+### Added
+- `SECURITY.md`: how to report a vulnerability privately, and what each release is checked against.
+- `scripts/precheck.mjs` runs the security checks (secrets, dependencies, static analysis, tests) before a release.
+
 ## 1.1.4 - 2026-11-20
 
 ### Fixed
